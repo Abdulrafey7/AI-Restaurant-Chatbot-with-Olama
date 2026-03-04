@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>The Gourmet Bistro</title>
+  <style>
+    /* ===== Body & Container ===== */
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background-color: #0f172a;
+      color: #e5e7eb;
+      height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .container {
+      text-align: center;
+    }
+
+    h1 {
+      font-size: 40px;
+      margin-bottom: 10px;
+      color: #fbbf24;
+    }
+
+    p {
+      color: #cbd5e1;
+      max-width: 500px;
+      margin: auto;
+      line-height: 1.5;
+    }
+
+    button {
+      margin-top: 30px;
+      padding: 15px 30px;
+      font-size: 16px;
+      background: #f59e0b;
+      border: none;
+      border-radius: 30px;
+      cursor: pointer;
+      color: black;
+      transition: 0.2s;
+    }
+
+    button:hover {
+      background: #d97706;
+    }
+
+    /* ===== Chat Dialog ===== */
+    .chat-dialog {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      width: 360px;
+      height: 500px;
+      background: #1e293b;
+      border-radius: 15px;
+      display: none;
+      flex-direction: column;
+      box-shadow: 0 0 20px rgba(0,0,0,0.7);
+      overflow: hidden;
+    }
+
+    .chat-header {
+      padding: 15px;
+      background: #f59e0b;
+      color: black;
+      font-weight: bold;
+      border-radius: 15px 15px 0 0;
+    }
+
+    .messages {
+      flex: 1;
+      padding: 10px;
+      overflow-y: auto;
+      font-size: 14px;
+    }
+
+    .message {
+      margin-bottom: 12px;
+      line-height: 1.6;
+    }
+
+    .message.user {
+      color: #38bdf8;
+    }
+
+    .message.bot {
+      color: #fbbf24;
+    }
+
+    .input-area {
+      display: flex;
+      border-top: 1px solid #334155;
+    }
+
+    input {
+      flex: 1;
+      padding: 10px;
+      background: #0f172a;
+      border: none;
+      color: white;
+      outline: none;
+    }
+
+    .send {
+      background: #f59e0b;
+      border: none;
+      padding: 10px 15px;
+      cursor: pointer;
+    }
+
+    /* ===== Loader ===== */
+    .loader {
+      width: 28px;
+      height: 28px;
+      border: 4px solid #1e293b;
+      border-top: 4px solid #38bdf8;
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+      margin: 10px auto;
+    }
+
+    .hidden {
+      display: none;
+    }
+
+    @keyframes spin {
+      100% { transform: rotate(360deg); }
+    }
+
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <h1>The Gourmet Bistro 🍽️</h1>
+  <p>
+    Experience authentic Italian & Continental cuisine in the heart of Lahore. Fresh ingredients, elegant flavors, unforgettable desserts.
+  </p>
+  <button onclick="openChat()">Chat with us</button>
+</div>
+
+<div class="chat-dialog" id="chat">
+  <div class="chat-header">The Gourmet Bistro Assistant</div>
+  <div class="messages" id="chat-messages"></div>
+  <div id="loader" class="loader hidden"></div>
+  <div class="input-area">
+    <input id="user-input" placeholder="Ask something..." />
+    <button class="send" onclick="sendMessage()">➤</button>
+  </div>
+</div>
+
+<script>
+let sessionId = null;
+const messagesDiv = document.getElementById("chat-messages");
+const loader = document.getElementById("loader");
+const input = document.getElementById("user-input");
+
+function openChat() {
+  document.getElementById("chat").style.display = "flex";
+}
+
+function addMessage(text, sender) {
+  const msg = document.createElement("div");
+  msg.className = `message ${sender}`;
+  msg.innerHTML = text.replace(/\n/g, "<br>");
+  messagesDiv.appendChild(msg);
+  messagesDiv.scrollTop = messagesDiv.scrollHeight;
+}
+
+function showLoader() {
+  loader.classList.remove("hidden");
+}
+
+function hideLoader() {
+  loader.classList.add("hidden");
+}
+
+async function sendMessage() {
+  const msg = input.value.trim();
+  if (!msg) return;
+  input.value = "";
+  addMessage(msg, "user");
+  showLoader();
+
+  try {
+    const res = await fetch("http://127.0.0.1:8000/chat", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({
+        message: msg,
+        session_id: sessionId
+      })
+    });
+
+    const data = await res.json();
+    sessionId = data.session_id;
+    hideLoader();
+    addMessage(data.reply, "bot");
+
+  } catch (err) {
+    hideLoader();
+    addMessage("⚠️ Error communicating with AI.", "bot");
+    console.error(err);
+  }
+}
+
+// Send message on Enter (Shift+Enter for new line)
+input.addEventListener("keydown", function(e) {
+  if (e.key === "Enter" && !e.shiftKey) {
+    e.preventDefault();
+    sendMessage();
+  }
+});
+</script>
+
+</body>
+</html>
